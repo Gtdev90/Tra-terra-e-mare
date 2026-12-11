@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tra centro e mare · Monopoli</title>
+<meta name="claude:search" content="Prototipo di sito per una casa vacanze a Monopoli, in Puglia. Lo scorrimento racconta una giornata: dalle stanze della casa con foto in movimento 2.5D, alla passeggiata fino al mare su una mappa illustrata, fino alla richiesta di disponibilità via WhatsApp. Colori del bianco calce e del verde-blu dell'Adriatico, luce che cambia dall'alba alla notte.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calma, luminosa, concreta: una padrona di casa che ti racconta la giornata, non un'agenzia.
+   IDEA: una giornata a Monopoli: lo scroll è l'orologio, dall'alba in camera alla notte sul porto.
+   PICTURE: le foto vere della casa in 2.5D (la camera "entra" nella stanza) + mappe illustrate dove il percorso si disegna.
+   COLOUR and TYPE: bianco calce, verde-blu Adriatico (i copriletti, il mare), oro del sole come unico accento; Instrument Serif + Manrope.
+   LAYOUT: scene a tutto schermo che si fermano mentre scorri, testo grande in basso a sinistra, orologio-sole sempre presente. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#0c1a21);--ink:light-dark(#10272d,#e7efed);--soft:light-dark(#4b5f63,#a9bcbc);--line:light-dark(#dcdcd4,#22363e);--sea:#0e5c63;--sea2:#2bb3b1;--sun:#f2b33d;--night:#0a1820;--card:light-dark(#fff,#11242c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:0;font:700 15px/1 Manrope,sans-serif;text-decoration:none;cursor:pointer;background:var(--sun);color:#1b1407}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.band{padding:clamp(56px,8vw,120px) max(5vw,20px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;gap:24px;padding:14px max(4vw,16px);color:var(--ink);transition:color .3s,background .3s}
+.top::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:opacity .3s;z-index:-1}
+.top.on-photo{color:#fff}.top.on-photo::before{opacity:0}
+.brand{text-decoration:none;line-height:1}
+.brand b{display:block;font:400 26px/1 "Instrument Serif",serif}
+.brand span{font-size:12px;opacity:.75}
+.nav{display:flex;gap:22px;margin-left:auto}
+.nav a{text-decoration:none;font-weight:500;font-size:15px;padding:10px 0}
+.top .btn{min-height:42px}
+.menu-b{display:none;margin-left:auto;background:none;border:0;color:inherit;font:700 15px Manrope,sans-serif;min-height:44px;padding:0 6px;cursor:pointer}
+@media(max-width:820px){.nav{display:none}.menu-b{display:block}.top .btn{display:none}
+ .nav.open{display:flex;position:fixed;inset:66px 12px auto;flex-direction:column;gap:0;padding:8px 18px;background:var(--card);color:var(--ink);border-radius:18px;box-shadow:0 20px 50px #0003}
+ .nav.open a{padding:14px 0;border-bottom:1px solid var(--line);font-size:17px}.nav.open a:last-child{border:0}}
+</style>
+<header class="top on-photo" id="top">
+  <a class="brand" href="#inizio"><b>Tra centro e mare</b><span>Casa vacanze · Monopoli</span></a>
+  <nav class="nav" id="nav">
+    <a href="#casa-1">La casa</a>
+    <a href="#a-piedi">Il mare a piedi</a>
+    <a href="#dintorni">Dintorni</a>
+    <a href="#foto">Foto</a>
+    <a href="#dove">Dove siamo</a>
+  </nav>
+  <button class="menu-b" id="menuB" aria-expanded="false" aria-controls="nav">Menu</button>
+  <a class="btn" href="#prenota">Verifica disponibilità</a>
+</header>
+
+<style>
+.stage{position:relative;height:calc(var(--n) * 135svh)}
+.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#0b1820}
+.pin canvas,.pin .fb img{position:absolute;inset:0;width:100%;height:100%}
+.pin canvas{opacity:0;transition:opacity .8s}.pin.ready canvas{opacity:1}
+.fb img{object-fit:cover;opacity:0;transition:opacity .6s}.fb img.on{opacity:1}
+.pin.gl .fb{display:none}
+.pin::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#071319e6 0%,#07131966 32%,transparent 62%),linear-gradient(to bottom,#07131973,transparent 22%);pointer-events:none}
+.cap{text-shadow:0 1px 16px #0009;position:absolute;z-index:2;left:max(5vw,20px);right:max(5vw,20px);bottom:clamp(104px,15vh,150px);max-width:640px;color:#fff;opacity:0;transform:translateY(18px);will-change:opacity,transform}
+.cap time{display:block;font:400 clamp(22px,2.4vw,30px)/1 "Instrument Serif",serif;color:var(--sun);margin-bottom:10px}
+.cap h2{font-size:clamp(36px,5vw,58px)}
+.cap p{font-size:17px;margin:14px 0 0;max-width:54ch;color:#e9f0ef}
+.cap .facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;font-size:14px;color:#cfe3e1}
+.cap .facts span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sun);margin-right:8px;vertical-align:2px}
+.hero h1{font-size:clamp(44px,6.2vw,88px);line-height:1}
+.hero h1 i{color:#ffe2b0}.hero time{color:#fff}
+.hero p{font-size:clamp(17px,1.6vw,19px)}
+.hero .acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:26px}
+.hero .ghost{color:#fff;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:5px;padding:12px 0}
+.hint{position:absolute;z-index:2;right:max(5vw,20px);bottom:clamp(110px,15vh,150px);color:#fff;font-size:13px;writing-mode:vertical-rl;opacity:.8;letter-spacing:.02em}
+.hint::after{content:"";display:inline-block;width:1px;height:56px;background:#fff;margin-top:12px;animation:drip 2.2s ease-in-out infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@media(max-width:600px){.cap{bottom:96px}.cap p{font-size:16px}.hint{display:none}}
+</style>
+<section class="stage" id="inizio" data-stage="a" style="--n:7" aria-label="Visita della casa">
+  <div class="pin">
+    <div class="fb"></div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="cap hero" style="opacity:1;transform:none">
+      <time>7:00 · alba su Monopoli</time>
+      <h1>Parcheggi sotto casa.<br><i>Il resto è a piedi.</i></h1>
+      <p>Un appartamento di circa 100 m² per 2–4 ospiti, con due camere, due bagni, terrazzino privato e posto auto coperto. Scorri: ti accompagniamo in una giornata qui.</p>
+      <div class="acts"><a class="btn" href="#casa-1">Inizia la visita ↓</a><a class="ghost" href="#prenota">Salta la visita e chiedi le date</a></div>
+    </div>
+    <div class="cap" id="casa-1">
+      <time>7:30</time>
+      <h2>Ci si sveglia con calma</h2>
+      <p>La prima camera matrimoniale, luminosa, con portafinestra e spazio per le valigie.</p>
+      <div class="facts"><span>2 camere da letto</span><span>fino a 4 ospiti</span></div>
+    </div>
+    <div class="cap">
+      <time>7:45</time>
+      <h2>Ognuno la sua stanza</h2>
+      <p>La seconda camera matrimoniale, con armadio grande: comoda per due coppie o per una famiglia.</p>
+    </div>
+    <div class="cap">
+      <time>8:15</time>
+      <h2>Due bagni, nessuna fila</h2>
+      <p>Il primo con vasca idromassaggio, per la sera dopo il mare.</p>
+      <div class="facts"><span>vasca idromassaggio</span></div>
+    </div>
+    <div class="cap">
+      <time>8:30</time>
+      <h2>E uno con la doccia</h2>
+      <p>Il secondo bagno ha doccia e lavatrice, utile per costumi e teli dopo la spiaggia.</p>
+      <div class="facts"><span>doccia</span><span>lavatrice</span></div>
+    </div>
+    <div class="cap">
+      <time>8:45</time>
+      <h2>Colazione fatta in casa</h2>
+      <p>Cucina attrezzata con fornelli, forno, frigorifero e un tavolo per quattro.</p>
+    </div>
+    <div class="cap">
+      <time>9:00</time>
+      <h2>Il primo caffè, all'aperto</h2>
+      <p>Il terrazzino è privato e coperto, riservato a chi soggiorna. Poi si esce.</p>
+      <div class="facts"><span>terrazzino privato</span></div>
+    </div>
+    <div class="hint">scorri</div>
+  </div>
+</section>
+
+<style>
+.map{position:relative;height:240svh;--land:#f1ede3;--town:#fff;--edge:#d6cfbe;--sea-a:#8ed6d0;--sea-b:#43aeb0;--sand:#ecd6a0;--route:#0e5c63;--route2:#9bb7b5;--txt:#10272d;--halo:#f1ede3}
+.map.sunset{--land:#f3dccb;--town:#fff6ee;--edge:#e2bfa6;--sea-a:#f0a27f;--sea-b:#7f5a86;--sand:#f2c48f;--route:#7a2e43;--route2:#c99b93;--txt:#3a1b26;--halo:#f3dccb}
+.map .pin{background:var(--land)}
+.map .pin::after{display:none}
+.mapfig{position:absolute;inset:0}
+.mapfig svg{width:100%;height:100%;display:block}
+.mtext{position:absolute;z-index:2;left:max(5vw,20px);top:clamp(90px,14vh,140px);max-width:460px;color:var(--txt)}
+.mtext time{font:400 28px/1 "Instrument Serif",serif;color:var(--route)}
+.mtext h2{font-size:clamp(36px,4.6vw,56px);margin-top:8px}
+.mtext p{font-size:17px;margin:14px 0 0}
+.counter{display:flex;align-items:baseline;gap:10px;margin-top:22px}
+.counter b{font:400 clamp(64px,8vw,104px)/.9 "Instrument Serif",serif;color:var(--route);font-variant-numeric:tabular-nums}
+.counter span{font-weight:700;font-size:15px}
+.mnote{position:absolute;z-index:2;right:max(5vw,20px);bottom:20px;font-size:13px;color:var(--txt);opacity:.75}
+@media(max-width:700px){.mtext{top:86px}.mtext p{font-size:15px}.counter{margin-top:10px}.mnote{right:auto;left:20px;bottom:92px}}
+</style>
+<section class="map" id="a-piedi" data-map="walk-cala">
+  <div class="pin">
+    <div class="mapfig"></div>
+    <div class="mtext">
+      <time>9:30</time>
+      <h2>Esci di casa. Il mare è lì.</h2>
+      <p>Si scende verso Cala Porta Vecchia, la spiaggia sotto le mura del centro storico. Con asciugamano e ciabatte, senza spostare l'auto.</p>
+      <div class="counter"><b data-min>0</b><span>min a piedi<br><small data-m>da casa</small></span></div>
+    </div>
+    <div class="mnote">Mappa illustrata, non in scala.</div>
+  </div>
+</section>
+
+<section class="stage" id="giorno" data-stage="b" style="--n:3" aria-label="Il mare, il rientro, l'auto">
+  <div class="pin">
+    <div class="fb"></div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="cap" style="opacity:1;transform:none">
+      <time>11:00</time>
+      <h2>Cala Porta Vecchia, a mezzogiorno</h2>
+      <p>Sabbia, acqua bassa e il profilo bianco della città vecchia. Quando hai fame, sei già vicino a casa e ai ristoranti del centro.</p>
+    </div>
+    <div class="cap">
+      <time>13:30</time>
+      <h2>Si rientra al fresco</h2>
+      <p>Il soggiorno con divani, TV e aria condizionata. Il Wi-Fi in fibra è gratuito in tutta la casa.</p>
+      <div class="facts"><span>aria condizionata</span><span>Wi-Fi fibra gratuito</span><span>circa 100 m²</span></div>
+    </div>
+    <div class="cap">
+      <time>16:00</time>
+      <h2>Il pomeriggio si prende l'auto</h2>
+      <p>Il posto auto è privato, coperto e sotto casa. Esci per una gita e al rientro non devi cercare parcheggio.</p>
+      <div class="facts"><span>posto auto coperto incluso</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="map region" id="dintorni" data-map="region">
+  <div class="pin">
+    <div class="mapfig"></div>
+    <div class="mtext">
+      <time>16:15</time>
+      <h2>La Puglia più bella, a mezz'ora</h2>
+      <p>Da Monopoli le mete classiche sono vicine: scogliere, grotte, trulli e città bianche. Torni in tempo per l'aperitivo.</p>
+    </div>
+    <div class="mnote">Tempi indicativi in auto. Mappa illustrata, non in scala.</div>
+  </div>
+</section>
+
+<section class="map sunset" id="sera" data-map="walk-porto">
+  <div class="pin">
+    <div class="mapfig"></div>
+    <div class="mtext">
+      <time>19:30</time>
+      <h2>Aperitivo al Porto Antico</h2>
+      <p>A piedi tra i vicoli del centro storico, fino al porto con le barche dei pescatori. A cena si resta lì, e si torna a casa a piedi.</p>
+      <div class="counter"><b data-min>0</b><span>min a piedi<br><small data-m>da casa</small></span></div>
+    </div>
+    <div class="mnote">Mappa illustrata, non in scala.</div>
+  </div>
+</section>
+
+<style>
+.gal h2{font-size:clamp(36px,4.4vw,52px)}
+.gal .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:28px}
+.gal .head p{margin:10px 0 0;color:var(--soft);max-width:52ch}
+.arrows{display:flex;gap:10px}
+.arrows button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-width:thin}
+.rail figure{flex:none;margin:0;scroll-snap-align:start}
+.rail img{display:block;height:clamp(260px,52vh,520px);width:auto;max-width:86vw;object-fit:cover;border-radius:6px}
+.rail figcaption{font-size:14px;color:var(--soft);padding-top:10px}
+</style>
+<section class="band gal" id="foto" data-time="20:30">
+  <div class="wrap">
+    <div class="head">
+      <div><h2>Tutte le foto, senza filtri</h2><p>Le stanze così come le trovi. Scorri di lato o usa le frecce.</p></div>
+      <div class="arrows"><button type="button" id="prev" aria-label="Foto precedente">←</button><button type="button" id="next" aria-label="Foto successiva">→</button></div>
+    </div>
+    <div class="rail" id="rail" tabindex="0" aria-label="Galleria foto"></div>
+  </div>
+</section>
+
+<style>
+.dove{border-top:1px solid var(--line)}
+.dove .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+.dove h2{font-size:clamp(36px,4.4vw,52px)}
+.dove address{font-style:normal;font-size:19px;margin-top:18px}
+.ways{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.ways li{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.ways b{font-weight:700}
+.ways span{color:var(--soft)}
+.dove .lnk{display:inline-block;margin-top:20px;font-weight:700;color:var(--sea);text-underline-offset:5px;padding:10px 0}
+:root[data-theme=dark] .dove .lnk{color:var(--sea2)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .dove .lnk{color:var(--sea2)}}
+@media(max-width:760px){.dove .grid{grid-template-columns:1fr}.ways li{grid-template-columns:90px minmax(0,1fr)}}
+</style>
+<section class="band dove" id="dove" data-time="21:30">
+  <div class="wrap grid">
+    <div>
+      <h2>Dove siamo e come arrivare</h2>
+      <address>Via Giorgio Lapezzaia, 8<br>70043 Monopoli (BA), Puglia</address>
+      <a class="lnk" href="https://www.google.com/maps/search/?api=1&query=Via+Giorgio+Lapezzaia+8+Monopoli" rel="noopener">Apri in Google Maps ↗</a>
+    </div>
+    <ul class="ways">
+      <li><b>In auto</b><span>Posto auto privato e coperto sotto casa, incluso nel soggiorno.</span></li>
+      <li><b>In treno</b><span>Monopoli è sulla linea Bari–Lecce. Dalla stazione si arriva in taxi o a piedi.</span></li>
+      <li><b>In aereo</b><span>Aeroporti più vicini: Bari e Brindisi. Comodo noleggiare un'auto, tanto il parcheggio c'è.</span></li>
+      <li><b>Check-in</b><span>Orari e accoglienza da concordare con Giuseppe al momento della richiesta.</span></li>
+    </ul>
+  </div>
+</section>
+
+<style>
+.night{position:relative;min-height:100svh;color:#fff;background:var(--night);overflow:hidden;display:flex;align-items:center}
+.night canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s}.night.ready canvas{opacity:1}
+.night::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#06111acc,#06111a55 60%,#06111a22)}
+.night .wrap{position:relative;z-index:2;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(28px,5vw,80px);align-items:center}
+.night time{font:400 30px/1 "Instrument Serif",serif;color:var(--sun)}
+.night h2{font-size:clamp(40px,5.4vw,68px);margin-top:10px}
+.night .lead{font-size:18px;color:#dbe6e6;max-width:46ch}
+.contact{margin-top:24px;font-size:15px;color:#cfe0df;display:grid;gap:4px}
+.contact a{color:#fff;font-weight:700}
+.plat{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.plat a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #ffffff55;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px}
+form.ask{background:#0b1c25e6;border:1px solid #ffffff1f;border-radius:18px;padding:24px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ask h3{font-size:30px;margin-bottom:16px}
+.ask label{display:block;font-size:14px;color:#cfe0df;margin:14px 0 6px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid #ffffff33;background:transparent;color:#fff;font:700 16px Manrope,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1b1407}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ask input,.ask textarea{width:100%;min-height:46px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff0d;color:#fff;font:16px Manrope,sans-serif;padding:10px 12px;color-scheme:dark}
+.ask textarea{min-height:76px;resize:vertical}
+.prev{margin:16px 0;font-size:14px;color:#cfe0df;background:#ffffff0a;border-radius:10px;padding:12px;white-space:pre-line}
+.ask .btn{width:100%;justify-content:center}
+.ask .sub{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:14px}
+.ask .sub button{background:none;border:0;color:#fff;font:700 14px Manrope,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
+@media(max-width:860px){.night .wrap{grid-template-columns:1fr}.night::after{background:#06111ab3}.night{padding-top:90px}}
+</style>
+<section class="night band" id="prenota" data-time="22:00">
+  <canvas aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <time>22:00</time>
+      <h2>Buonanotte, Monopoli.<br>Domani si ricomincia.</h2>
+      <p class="lead">Scegli quanti siete e le date indicative: prepariamo il messaggio per Giuseppe, che risponde direttamente, senza intermediari.</p>
+      <div class="contact">
+        <span>Giuseppe · <a href="tel:+393493955711">+39 349 395 5711</a> (anche WhatsApp)</span>
+        <span>Email · info@tracentroemare.com</span>
+      </div>
+      <div class="plat">
+        <a href="https://www.booking.com/hotel/it/appartamento-tra-centro-e-mare-monopoli.it.html" rel="noopener">Prenota su Booking.com ↗</a>
+        <a href="https://www.airbnb.it/rooms/1299219813993384451" rel="noopener">Prenota su Airbnb ↗</a>
+      </div>
+    </div>
+    <form class="ask" id="ask" novalidate>
+      <h3>Chiedi disponibilità</h3>
+      <label id="gl">Quanti ospiti?</label>
+      <div class="seg" role="group" aria-labelledby="gl" id="guests">
+        <button type="button" aria-pressed="false">1</button><button type="button" aria-pressed="true">2</button><button type="button" aria-pressed="false">3</button><button type="button" aria-pressed="false">4</button>
+      </div>
+      <div class="two">
+        <div><label for="din">Arrivo</label><input type="date" id="din"></div>
+        <div><label for="dout">Partenza</label><input type="date" id="dout"></div>
+      </div>
+      <label for="note">Domande (facoltativo)</label>
+      <textarea id="note" placeholder="Es. viaggiamo con un bambino piccolo"></textarea>
+      <div class="prev" id="msg" aria-live="polite"></div>
+      <a class="btn" id="wa" href="https://wa.me/393493955711" rel="noopener">Invia su WhatsApp</a>
+      <div class="sub"><span id="cpst"></span><button type="button" id="copy">Copia il messaggio per l'email</button></div>
+    </form>
+  </div>
+</section>
+
+<style>
+footer{padding:40px max(5vw,20px) 120px;font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px}
+.proto{font-size:13px;margin-top:14px}
+</style>
+<footer>
+  <div class="wrap">
+    <span><b style="color:var(--ink)">Tra centro e mare</b> · Via Giorgio Lapezzaia 8, 70043 Monopoli (BA)</span>
+    <span>CIN IT072030B400111249</span>
+    <span>© 2026 Tra centro e mare</span>
+  </div>
+  <div class="wrap proto">Prototipo di design. Distanze a piedi e tempi in auto sono indicativi, da confermare.</div>
+</footer>
+
+<style>
+.dock{position:fixed;z-index:25;left:max(2vw,14px);bottom:16px;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 10px;border-radius:999px;background:var(--dk,#f6f4ee);color:var(--dki,#10272d);box-shadow:0 10px 30px #0002;transition:background .4s,color .4s}
+.dock svg{width:58px;height:32px;flex:none}
+.dock .t{font:400 26px/1 "Instrument Serif",serif;font-variant-numeric:tabular-nums}
+.dock .l{font-size:12px;opacity:.75;line-height:1.2}
+.dock .btn{display:none;min-height:44px;margin-left:auto}
+@media(max-width:820px){.dock{left:10px;right:10px;bottom:10px;border-radius:18px}.dock .btn{display:inline-flex}}
+</style>
+<div class="dock" id="dock" aria-live="off">
+  <svg viewBox="0 0 64 34" aria-hidden="true"><path d="M4 30 A28 28 0 0 1 60 30" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="2 3"/><line x1="0" y1="30.5" x2="64" y2="30.5" stroke="currentColor" stroke-opacity=".5"/><circle id="sun" cx="4" cy="30" r="5" fill="#f2b33d"/></svg>
+  <div><div class="t" id="clk">7:00</div><div class="l" id="clkL">alba</div></div>
+  <a class="btn" href="#prenota">Disponibilità</a>
+</div>
+
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v,a=0,b=1) => Math.min(b,Math.max(a,v));
+const ss = (a,b,x) => { const t = clamp((x-a)/(b-a)); return t*t*(3-2*t); };
+const lerp = (a,b,t) => a+(b-a)*t;
+const vh = () => innerHeight;
+
+/* ---- scene definitions: box = back wall (cx,cy,halfW,halfH) in image uv; pano = panorama depth ---- */
+const P = {
+  cala:{src:'img/cala.jpg',box:[.5,.5,-1,0]},
+  camera1:{src:'img/camera1.jpg',box:[.48,.46,.30,.21]},
+  camera2:{src:'img/camera2.jpg',box:[.50,.40,.12,.24]},
+  vasca:{src:'img/bagno-vasca.jpg',box:[.54,.50,.16,.23]},
+  doccia:{src:'img/bagno-doccia.jpg',box:[.50,.46,.12,.26]},
+  cucina:{src:'img/cucina.jpg',box:[.48,.52,.30,.28]},
+  terrazzino:{src:'img/terrazzino.jpg',box:[.40,.45,.22,.25]},
+  soggiorno:{src:'img/soggiorno.jpg',box:[.50,.49,.25,.17]},
+  auto:{src:'img/posto-auto.jpg',box:[.55,.45,.20,.20]}
+};
+const STAGES = {
+  a:{scenes:[['cala',1],['camera1',0],['camera2',0],['vasca',0],['doccia',0],['cucina',0],['terrazzino',0]],times:[420,450,465,495,510,525,540]},
+  b:{scenes:[['cala',2],['soggiorno',0],['auto',0]],times:[660,810,960]}
+};
+const GALLERY = [['camera1','Camera matrimoniale'],['camera2','Seconda camera matrimoniale'],['cucina','Cucina attrezzata'],['terrazzino','Terrazzino privato coperto'],['soggiorno','Soggiorno con aria condizionata'],['vasca','Bagno con vasca idromassaggio'],['doccia','Bagno con doccia e lavatrice'],['auto','Posto auto coperto sotto casa'],['cala','Cala Porta Vecchia e il centro storico']];
+
+/* ---- images (shared) ---- */
+const imgs = {};
+const getImg = k => imgs[k] || (imgs[k] = new Promise(res => { const i = new Image(); i.decoding='async'; i.onload = () => res(i); i.onerror = () => res(null); i.src = P[k].src; }));
+
+/* ---- WebGL ---- */
+const VS = 'attribute vec2 p;varying vec2 vUv;void main(){vUv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}';
+const FS = `precision highp float;varying vec2 vUv;
+uniform sampler2D tA,tB;uniform float aA,aB,va,zA,zB,gA,gB,mixv,time,panA,panB;uniform vec4 bA,bB;uniform vec2 ptr;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+vec2 cover(vec2 uv,float ia,float pan){vec2 q=uv;if(va>ia){q.y=.5+(uv.y-.5)*ia/va;}else{float k=va/ia;q.x=.5+(uv.x-.5)*k+pan*(1.-k)*.5;}return q;}
+float depth(vec2 q,vec4 b){
+ if(b.z<0.){if(q.y<.45)return 1.;if(q.y<.57)return .85;return mix(.8,.05,(q.y-.57)/.43);}
+ float ex=(abs(q.x-b.x)-b.z)/max(.05,(q.x>b.x?1.-b.x:b.x)-b.z);
+ float ey=(abs(q.y-b.y)-b.w)/max(.05,(q.y>b.y?1.-b.y:b.y)-b.w);
+ return 1.-clamp(max(ex,ey),0.,1.);}
+vec3 grade(vec3 c,float g,vec2 p){
+ float l=dot(c,vec3(.299,.587,.114));
+ if(g>.5&&g<1.5){vec3 w=c*vec3(1.07,.9,.8)+vec3(.05,.02,0.);float sky=(1.-smoothstep(.36,.5,p.y))*smoothstep(-.05,.15,c.b-c.r);w=mix(w,mix(vec3(.97,.72,.62),vec3(1.,.88,.7),p.y/.5),.45*sky);return w;}
+ if(g>1.5&&g<2.5){return mix(vec3(l),c,1.12)*1.02;}
+ if(g>2.5){vec3 n=c*vec3(.15,.21,.36);
+  if(p.y<.46){float sky=smoothstep(-.05,.12,c.b-c.r);vec3 s=mix(vec3(.02,.05,.11),vec3(.08,.14,.26),p.y/.46);float h=hash(floor(p*vec2(420.,190.)));s+=vec3(.85)*step(.996,h)*(.6+.4*sin(time*2.+h*60.));n=mix(n,s,sky);}
+  float town=step(.3,p.y)*step(p.y,.585);vec2 gc=p*vec2(520.,260.);float h2=hash(floor(gc)+3.1);float dot_=smoothstep(.42,.1,length(fract(gc)-.5));
+  n+=vec3(1.,.72,.38)*town*smoothstep(.55,.8,l)*step(.5,h2)*dot_*(.8+.2*sin(time*1.7+h2*40.))*1.3;n+=vec3(.35,.24,.12)*town*smoothstep(.6,.85,l)*.35;
+  if(p.y>.585)n+=vec3(.55,.36,.16)*.14*smoothstep(.55,1.,noise(vec2(p.x*70.,p.y*9.+time*.3)));
+  return n;}
+ return c;}
+vec3 shade(sampler2D t,float ia,vec4 b,float z,float g,float pan){
+ vec2 q=cover(vUv,ia,pan);q=.5+(q-.5)/1.05;float d=depth(q,b);
+ vec2 c=b.z<0.?vec2(.5):b.xy;float m=1.+z*(.06+.24*(1.-d));
+ vec2 p=c+(q-c)/m+ptr*(1.-d)*.014;
+ if(b.z<0.&&p.y>.58){vec3 c0=texture2D(t,p).rgb;float w=smoothstep(.02,.15,c0.b-c0.r)*(p.y-.5);p.x+=sin(p.y*160.+time*1.3)*.003*w;p.y+=sin(p.x*90.-time*1.1)*.0014*w;}
+ p=clamp(p,.002,.998);return grade(texture2D(t,p).rgb,g,p);}
+void main(){vec3 col=shade(tA,aA,bA,zA,gA,panA);
+ if(mixv>0.){vec3 b=shade(tB,aB,bB,zB,gB,panB);float n=fbm(vUv*vec2(3.,2.)+3.7);float e=mixv*1.4-.2;float m=smoothstep(n-.12,n+.12,e);col=mix(col,b,m);col+=vec3(1.,.93,.8)*(1.-abs(m-.5)*2.)*.3*(1.-abs(mixv-.5)*2.);}
+ col*=mix(.84,1.,smoothstep(1.15,.35,length(vUv-.5)));gl_FragColor=vec4(col,1.);}`;
+
+function makeGL(cv){
+  const gl = cv.getContext('webgl',{antialias:false,alpha:false,preserveDrawingBuffer:false});
+  if(!gl) return null;
+  const sh = (t,s) => { const o = gl.createShader(t); gl.shaderSource(o,s); gl.compileShader(o); if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr);
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  gl.useProgram(pr);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const U = {}; ['tA','tB','aA','aB','va','zA','zB','gA','gB','mixv','time','panA','panB','bA','bB','ptr'].forEach(n => U[n] = gl.getUniformLocation(pr,n));
+  gl.uniform1i(U.tA,0); gl.uniform1i(U.tB,1);
+  return {gl,U};
+}
+
+class Stage{
+  constructor(el,def,opts={}){
+    this.el = el; this.pin = el.querySelector('.pin') || el; this.cv = el.querySelector('canvas');
+    this.def = def; this.n = def.scenes.length; this.caps = [...el.querySelectorAll('.cap')];
+    this.s = 0; this.static = !!opts.static; this.tex = []; this.ok = false;
+    const fb = this.pin.querySelector('.fb');
+    if(fb){ fb.innerHTML = def.scenes.map(([k],i) => `<img src="${P[k].src}" alt="" ${i?'loading="lazy"':''} class="${i?'':'on'}">`).join(''); this.fbi = [...fb.children]; }
+    try{ this.g = makeGL(this.cv); }catch(e){ this.g = null; console.warn(e); }
+    if(!this.g){ this.cv.remove(); return; }
+    this.pin.classList.add('gl');
+    const {gl} = this.g;
+    Promise.all(def.scenes.map(([k]) => getImg(k))).then(list => {
+      list.forEach((im,i) => {
+        const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        if(im) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);
+        else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([11,24,32]));
+        this.tex[i] = {t,a: im ? im.naturalWidth/im.naturalHeight : 1.5};
+      });
+      this.ok = true; this.resize(); this.pin.classList.add('ready'); (this.el.classList.add('ready'));
+    });
+    new ResizeObserver(() => this.resize()).observe(this.cv);
+  }
+  resize(){
+    if(!this.g) return;
+    const d = Math.min(devicePixelRatio||1,1.5), w = this.cv.clientWidth, h = this.cv.clientHeight;
+    this.cv.width = Math.max(1,Math.round(w*d)); this.cv.height = Math.max(1,Math.round(h*d));
+    this.g.gl.viewport(0,0,this.cv.width,this.cv.height);
+  }
+  target(){
+    if(this.static) return 0;
+    const r = this.el.getBoundingClientRect(), span = r.height - vh();
+    return clamp(-r.top/span) * this.n;
+  }
+  visible(){ const r = this.el.getBoundingClientRect(); return r.bottom > -50 && r.top < vh()+50; }
+  update(time,ptr){
+    const tgt = this.target();
+    this.s = RM ? tgt : lerp(this.s,tgt,.14);
+    if(Math.abs(this.s-tgt) < .0005) this.s = tgt;
+    const n = this.n, s = Math.min(this.s, n-.0001), i = Math.floor(s), f = s-i;
+    this.caps.forEach((c,k) => {
+      const d = this.s - k;
+      let o = k===0 ? 1-ss(.55,.78,d) : ss(-.22,.02,d)*(k===n-1 ? 1 : 1-ss(.6,.78,d));
+      c.style.opacity = o.toFixed(3); c.style.transform = `translateY(${((1-o)*18).toFixed(1)}px)`;
+      c.style.visibility = o < .01 ? 'hidden' : 'visible';
+    });
+    if(this.fbi) this.fbi.forEach((im,k) => im.classList.toggle('on', k === Math.round(Math.min(this.s,n-1))));
+    if(!this.ok || !this.visible()) return;
+    const {gl,U} = this.g, A = this.tex[i], j = Math.min(i+1,n-1), B = this.tex[j];
+    const mix = i < n-1 ? ss(.7,1,f) : 0;
+    const zA = RM ? 0 : (this.static ? .25 : ss(0,1,f)), zB = 0;
+    const [ka,ga] = this.def.scenes[i], [kb,gb] = this.def.scenes[j];
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,A.t);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,B.t);
+    gl.uniform1f(U.aA,A.a); gl.uniform1f(U.aB,B.a); gl.uniform1f(U.va,this.cv.width/this.cv.height);
+    gl.uniform4fv(U.bA,P[ka].box); gl.uniform4fv(U.bB,P[kb].box);
+    gl.uniform1f(U.zA,zA); gl.uniform1f(U.zB,zB); gl.uniform1f(U.gA,ga); gl.uniform1f(U.gB,gb);
+    gl.uniform1f(U.mixv,mix); gl.uniform1f(U.time,RM ? 0 : time);
+    gl.uniform1f(U.panA, this.static ? .15 : lerp(-.55,.55,f)); gl.uniform1f(U.panB,-.55);
+    gl.uniform2f(U.ptr,ptr.x,ptr.y);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+}
+
+/* ---- illustrated maps ---- */
+const LAND = 'M-2000 2700 L-2000 345 L0 330 C140 300 300 270 430 262 C470 258 492 232 500 205 C506 185 530 178 548 196 C560 210 560 232 575 238 C600 248 610 200 640 190 C680 178 720 200 735 235 C752 275 742 310 760 330 C775 348 800 345 812 362 C830 390 790 420 760 425 C736 429 722 410 702 408 C684 407 688 442 720 462 C780 500 860 520 1000 560 L3000 1000 L3000 2700 Z';
+function townSVG(){
+  let r = '', seed = 7; const rnd = () => (seed = (seed*16807)%2147483647)/2147483647;
+  for(let k=0;k<150;k++){ const x = 575+rnd()*170, y = 215+rnd()*140; if((x-660)**2/90**2 + (y-285)**2/75**2 > 1) continue; const w = 7+rnd()*12, h = 6+rnd()*10; r += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" rx="1.5"/>`; }
+  return r;
+}
+function walkSVG(active){
+  const cala = 'M640 548 C650 520 668 498 684 476 C696 458 706 440 716 424';
+  const porto = 'M640 548 C620 515 612 480 608 440 C604 395 600 350 588 310 C578 280 566 258 552 232';
+  const a = active === 'cala' ? cala : porto, b = active === 'cala' ? porto : cala;
+  const end = active === 'cala' ? [716,424,'Cala Porta Vecchia',728,404] : [552,232,'Porto Antico',448,226];
+  return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa illustrata del percorso a piedi da casa a ${end[2]}">
+  <defs><linearGradient id="sea-${active}" gradientUnits="userSpaceOnUse" x1="300" y1="0" x2="1000" y2="700"><stop offset="0" stop-color="var(--sea-a)"/><stop offset="1" stop-color="var(--sea-b)"/></linearGradient>
+  <pattern id="wv-${active}" width="44" height="18" patternUnits="userSpaceOnUse"><path d="M2 10 q9 -6 18 0 t18 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.4"/></pattern></defs>
+  <rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#sea-${active})"/><rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#wv-${active})"/>
+  <path d="${LAND}" fill="var(--land)" stroke="var(--edge)" stroke-width="2"/>
+  <path d="M700 409 C716 402 738 414 758 423 C742 431 722 428 704 418 Z" fill="var(--sand)"/>
+  <g fill="none" stroke="var(--edge)" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M0 430 C200 420 420 470 600 520 C700 548 850 580 1000 600"/><path d="M380 700 C420 600 520 560 640 548"/><path d="M200 700 C300 560 440 420 520 300"/></g>
+  <g fill="var(--town)" stroke="var(--edge)" stroke-width="1">${townSVG()}</g>
+  <g fill="none" stroke="var(--edge)" stroke-width="3"><path d="M548 196 C534 170 520 150 506 132"/><path d="M640 190 C630 160 612 140 590 128"/></g>
+  <g>${[[515,175,0],[528,160,20],[560,150,-10],[590,170,15]].map(([x,y,r],i)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-11 0 Q0 7 11 0 L8 -3 L-8 -3 Z" fill="${i%2?'#c23b2e':'#1f5fa8'}"/><path d="M0 -3 V-12" stroke="#fff" stroke-width="1"/></g>`).join('')}</g>
+  <path d="${b}" fill="none" stroke="var(--route2)" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+  <path class="rt" d="${a}" fill="none" stroke="var(--route)" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="${end[0]}" cy="${end[1]}" r="9" fill="var(--route)"/><circle cx="${end[0]}" cy="${end[1]}" r="4" fill="#fff"/>
+  <text x="${end[3]}" y="${end[4]}" font-family="Manrope,sans-serif" font-weight="700" font-size="20" fill="var(--txt)" stroke="var(--halo)" stroke-width="6" paint-order="stroke">${end[2]}</text>
+  <text x="600" y="300" font-family="Instrument Serif,serif" font-size="24" font-style="italic" fill="var(--txt)" opacity=".7" stroke="var(--halo)" stroke-width="5" paint-order="stroke">centro storico</text>
+  <g transform="translate(640 548)"><circle r="22" fill="var(--route)" opacity=".18"/><path d="M-12 4 L0 -9 L12 4 V14 H-12 Z" fill="var(--route)"/><rect x="-3" y="6" width="6" height="8" fill="#fff"/></g>
+  <text x="664" y="580" font-family="Manrope,sans-serif" font-weight="700" font-size="20" fill="var(--txt)" stroke="var(--halo)" stroke-width="6" paint-order="stroke">Casa · Via G. Lapezzaia 8</text>
+  <circle class="walker" r="8" fill="var(--sun)" stroke="#fff" stroke-width="3" cx="640" cy="548"/>
+  </svg>`;
+}
+const DEST = [['Polignano a Mare','circa 15 min','scogliere e calette',[432,282],'M590 392 C540 360 480 330 432 282',[316,262]],['Grotte di Castellana','circa 20 min','grotte carsiche',[330,440],'M590 392 C500 400 400 410 330 440',[150,476]],['Alberobello','circa 30 min','i trulli',[420,590],'M590 392 C560 470 490 540 420 590',[248,626]],['Ostuni','circa 35 min','la città bianca',[842,610],'M590 392 C680 470 770 540 842 610',[778,654]]];
+function regionSVG(){
+  return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa illustrata delle gite in auto da Monopoli">
+  <defs><linearGradient id="sea-r" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="700"><stop offset="0" stop-color="var(--sea-a)"/><stop offset="1" stop-color="var(--sea-b)"/></linearGradient>
+  <pattern id="wv-r" width="44" height="18" patternUnits="userSpaceOnUse"><path d="M2 10 q9 -6 18 0 t18 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.4"/></pattern>
+  <pattern id="ol" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="3" fill="#9fae86" opacity=".45"/><circle cx="23" cy="22" r="2.5" fill="#9fae86" opacity=".35"/></pattern></defs>
+  <rect x="-2000" y="-2000" width="5000" height="5000" fill="var(--land)"/><rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#ol)"/>
+  <path d="M-2000 -2000 L3000 -2000 L3000 900 L1000 560 C900 520 820 500 700 440 C640 410 600 395 560 370 C480 320 400 260 300 210 C200 165 100 150 0 150 L-2000 110 Z" fill="url(#sea-r)"/>
+  <path d="M-2000 -2000 L3000 -2000 L3000 900 L1000 560 C900 520 820 500 700 440 C640 410 600 395 560 370 C480 320 400 260 300 210 C200 165 100 150 0 150 L-2000 110 Z" fill="url(#wv-r)"/>
+  <text x="760" y="200" font-family="Instrument Serif,serif" font-style="italic" font-size="34" fill="#fff" opacity=".8">mare Adriatico</text>
+  <text x="40" y="190" font-family="Manrope,sans-serif" font-weight="700" font-size="17" fill="var(--txt)" stroke="var(--halo)" stroke-width="5" paint-order="stroke">← Bari e aeroporto</text>
+  ${DEST.map(([n,t,w,[x,y],d,[lx,ly]],i) => `<g class="dst" data-i="${i}"><path class="rt" d="${d}" fill="none" stroke="var(--route)" stroke-width="5" stroke-linecap="round"/>
+   <g class="lab" opacity="0"><circle cx="${x}" cy="${y}" r="9" fill="var(--route)"/><circle cx="${x}" cy="${y}" r="4" fill="#fff"/>
+   <text x="${lx}" y="${ly}" font-family="Manrope,sans-serif" fill="var(--txt)" stroke="var(--halo)" stroke-width="6" paint-order="stroke"><tspan font-weight="700" font-size="20">${n}</tspan><tspan x="${lx}" dy="22" font-size="16">${t} · ${w}</tspan></text></g></g>`).join('')}
+  <g transform="translate(590 392)"><circle r="26" fill="var(--route)" opacity=".18"/><circle r="11" fill="var(--sun)" stroke="#fff" stroke-width="3"/></g>
+  <text x="614" y="430" font-family="Instrument Serif,serif" font-size="30" fill="var(--txt)" stroke="var(--halo)" stroke-width="6" paint-order="stroke">Monopoli</text>
+  </svg>`;
+}
+class MapCh{
+  constructor(el){
+    this.el = el; this.kind = el.dataset.map; const fig = el.querySelector('.mapfig');
+    fig.innerHTML = this.kind === 'region' ? regionSVG() : walkSVG(this.kind === 'walk-cala' ? 'cala' : 'porto');
+    this.paths = [...fig.querySelectorAll('.rt')].map(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; return {p,L}; });
+    this.labs = [...fig.querySelectorAll('.lab')]; this.walker = fig.querySelector('.walker');
+    this.min = el.querySelector('[data-min]'); this.m = el.querySelector('[data-m]');
+    this.total = this.kind === 'walk-cala' ? 3 : 5; this.dist = this.kind === 'walk-cala' ? 'circa 200 m' : 'circa 450 m';
+    this.v = 0; this.svg = fig.querySelector('svg'); this.fig = fig; this.txt = el.querySelector('.mtext');
+    this.focus = this.kind === 'region' ? [120,150,800,540] : [440,110,500,500];
+    this.texts = [...this.svg.querySelectorAll('text,tspan')].filter(t => t.getAttribute('font-size')).map(t => [t, +t.getAttribute('font-size'), t.getAttribute('stroke-width') ? +t.getAttribute('stroke-width') : 0]);
+    new ResizeObserver(() => this.fit()).observe(fig); this.fit();
+  }
+  fit(){
+    const W = this.fig.clientWidth, H = this.fig.clientHeight; if(!W || !H) return;
+    const [fx,fy,fw,fh] = this.focus; let ax, ay, aw, ah;
+    if(W > 760){ ax = Math.min(W*.44, 520); ay = 80; aw = W-ax-30; ah = H-110; }
+    else { const tb = this.txt.getBoundingClientRect(), pb = this.fig.getBoundingClientRect(); ax = 8; ay = tb.bottom - pb.top + 8; aw = W-16; ah = H-ay-90; }
+    const k = Math.min(aw/fw, ah/fh);
+    const vx = fx - (ax + (aw - fw*k)/2)/k, vy = fy - (ay + (ah - fh*k)/2)/k;
+    this.texts.forEach(([t,b,sw]) => { const f = Math.max(b, 12.5/k); t.setAttribute('font-size', f.toFixed(1)); if(sw) t.setAttribute('stroke-width', (sw*f/b).toFixed(1)); });
+    this.svg.setAttribute('viewBox', `${vx.toFixed(1)} ${vy.toFixed(1)} ${(W/k).toFixed(1)} ${(H/k).toFixed(1)}`);
+  }
+  raw(){ const r = this.el.getBoundingClientRect(); return clamp(-r.top/(r.height - vh())); }
+  update(){
+    const t = RM ? 1 : this.raw(); this.v = RM ? 1 : lerp(this.v,t,.18);
+    if(this.kind === 'region'){
+      this.paths.forEach(({p,L},i) => { const k = ss(.08+i*.18,.24+i*.18,this.v); p.style.strokeDashoffset = (L*(1-k)).toFixed(1); this.labs[i].setAttribute('opacity',ss(.2+i*.18,.28+i*.18,this.v).toFixed(2)); });
+      return;
+    }
+    const k = ss(.08,.7,this.v), {p,L} = this.paths[0];
+    p.style.strokeDashoffset = (L*(1-k)).toFixed(1);
+    const pt = p.getPointAtLength(L*k); this.walker.setAttribute('cx',pt.x.toFixed(1)); this.walker.setAttribute('cy',pt.y.toFixed(1));
+    this.min.textContent = Math.round(k*this.total); this.m.textContent = k > .98 ? this.dist : 'da casa';
+  }
+}
+
+/* ---- day clock ---- */
+const DAY = [[360,'#f6dccb','#3a2418'],[480,'#f6f4ee','#10272d'],[720,'#e2f2ef','#10272d'],[960,'#f7efdf','#10272d'],[1140,'#f3bd93','#3a1b26'],[1230,'#26354d','#f3f0ea'],[1380,'#0b1824','#f3f0ea']];
+const hex = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const mixHex = (a,b,t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v,i) => Math.round(lerp(v,B[i],t))).join(',')})`; };
+function dayColor(m){ for(let i=0;i<DAY.length-1;i++){ if(m <= DAY[i+1][0]){ const t = clamp((m-DAY[i][0])/(DAY[i+1][0]-DAY[i][0])); return [mixHex(DAY[i][1],DAY[i+1][1],t), t<.5?DAY[i][2]:DAY[i+1][2]]; } } return [DAY.at(-1)[1],DAY.at(-1)[2]]; }
+const LABEL = m => m < 450 ? 'alba' : m < 600 ? 'mattina' : m < 840 ? 'mezzogiorno' : m < 1080 ? 'pomeriggio' : m < 1230 ? 'tramonto' : 'sera';
+const chapters = [];
+function clockMinutes(){
+  const mid = vh()*.5; let m = 420;
+  for(const c of chapters){ const r = c.el.getBoundingClientRect(); if(r.top <= mid){ const span = Math.max(1, r.height - (c.pinned ? vh() : 0)); const t = clamp((mid - r.top - (c.pinned ? vh()*.5 : 0)) / span); const ts = c.times; const x = t*(ts.length-1), i = Math.min(ts.length-2, Math.floor(x)); m = ts.length > 1 ? lerp(ts[i],ts[i+1],x-i) : ts[0]; } }
+  return m;
+}
+
+/* ---- init ---- */
+const stages = [];
+$$('[data-stage]').forEach(el => { const d = STAGES[el.dataset.stage]; stages.push(new Stage(el,d)); chapters.push({el,times:d.times,pinned:true}); });
+const maps = $$('[data-map]').map(el => new MapCh(el));
+chapters.push({el:$('#a-piedi'),times:[555,585],pinned:true},{el:$('#dintorni'),times:[975,1125],pinned:true},{el:$('#sera'),times:[1155,1200],pinned:true},{el:$('#foto'),times:[1230,1260]},{el:$('#dove'),times:[1275,1300]},{el:$('#prenota'),times:[1320,1350]});
+chapters.sort((a,b) => (a.el.getBoundingClientRect().top) - (b.el.getBoundingClientRect().top));
+const night = new Stage($('#prenota'),{scenes:[['cala',3]],times:[1320]},{static:true});
+
+$('#rail').innerHTML = GALLERY.map(([k,c]) => `<figure><img src="${P[k].src}" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('');
+const rail = $('#rail'), step = d => rail.scrollBy({left: d*Math.max(280, rail.clientWidth*.7), behavior: RM ? 'auto' : 'smooth'});
+$('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
+rail.addEventListener('keydown', e => { if(e.key === 'ArrowRight'){ e.preventDefault(); step(1); } if(e.key === 'ArrowLeft'){ e.preventDefault(); step(-1); } });
+
+const nav = $('#nav'), mb = $('#menuB');
+mb.addEventListener('click', () => { const o = nav.classList.toggle('open'); mb.setAttribute('aria-expanded', o); mb.textContent = o ? 'Chiudi' : 'Menu'; });
+nav.addEventListener('click', e => { if(e.target.closest('a')){ nav.classList.remove('open'); mb.setAttribute('aria-expanded', false); mb.textContent = 'Menu'; } });
+
+/* anchors inside pinned stages: jump to the scene's scroll position */
+$$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+  const id = a.getAttribute('href').slice(1), t = document.getElementById(id); if(!t) return;
+  const st = t.closest('[data-stage]');
+  if(st && t.classList.contains('cap')){
+    e.preventDefault(); const k = [...st.querySelectorAll('.cap')].indexOf(t), n = st.querySelectorAll('.cap').length;
+    const y = st.offsetTop + (st.offsetHeight - vh()) * (k + .25) / n;
+    scrollTo({top:y, behavior: RM ? 'auto' : 'smooth'});
+  }
+}));
+
+/* booking message */
+let guests = 2;
+const fmt = v => v ? new Date(v + 'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}) : '';
+function msg(){
+  const a = fmt($('#din').value), b = fmt($('#dout').value), n = $('#note').value.trim();
+  let t = `Buongiorno Giuseppe, vorrei sapere se Tra centro e mare è disponibile per ${guests} ${guests === 1 ? 'ospite' : 'ospiti'}`;
+  t += a && b ? `, dal ${a} al ${b}.` : a ? `, con arrivo il ${a}.` : '.';
+  if(n) t += `\n${n}`;
+  t += '\nGrazie!';
+  $('#msg').textContent = t; $('#wa').href = 'https://wa.me/393493955711?text=' + encodeURIComponent(t);
+  return t;
+}
+$('#guests').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; $$('#guests button').forEach(x => x.setAttribute('aria-pressed', x === b)); guests = +b.textContent; msg(); });
+['din','dout','note'].forEach(id => $('#'+id).addEventListener('input', msg));
+$('#din').addEventListener('change', () => { $('#dout').min = $('#din').value; });
+$('#ask').addEventListener('submit', e => e.preventDefault());
+$('#copy').addEventListener('click', async () => { try{ await navigator.clipboard.writeText(msg()); $('#cpst').textContent = 'Copiato. Incollalo in una email a info@tracentroemare.com'; }catch{ $('#cpst').textContent = 'Copia non riuscita: seleziona il testo qui sopra.'; } });
+{ const d = new Date(), z = n => String(n).padStart(2,'0'); $('#din').min = `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`; }
+msg();
+
+/* pointer parallax (desktop) */
+const ptr = {x:0,y:0}, ptrT = {x:0,y:0};
+if(matchMedia('(pointer:fine)').matches && !RM) addEventListener('pointermove', e => { ptrT.x = (e.clientX/innerWidth - .5)*2; ptrT.y = (e.clientY/innerHeight - .5)*2; });
+
+const top = $('#top'), dock = $('#dock'), sun = $('#sun'), clk = $('#clk'), clkL = $('#clkL');
+let lastM = -1;
+function frame(ts){
+  const time = ts/1000;
+  ptr.x = lerp(ptr.x,ptrT.x,.06); ptr.y = lerp(ptr.y,ptrT.y,.06);
+  stages.forEach(s => s.update(time,ptr)); night.update(time,ptr); maps.forEach(m => m.update());
+  const onPhoto = stages.some(s => { const r = s.el.getBoundingClientRect(); return r.top <= 0 && r.bottom >= 70; });
+  top.classList.toggle('on-photo', onPhoto);
+  const m = clockMinutes();
+  if(Math.abs(m - lastM) > .4){
+    lastM = m; const mm = Math.round(m); clk.textContent = `${Math.floor(mm/60)}:${String(mm%60).padStart(2,'0')}`; clkL.textContent = LABEL(m);
+    const a = Math.PI*(1 - clamp((m-360)/(1200-360)));
+    sun.setAttribute('cx',(32+28*Math.cos(a)).toFixed(1)); sun.setAttribute('cy',(30-28*Math.sin(a)).toFixed(1));
+    sun.setAttribute('fill', m > 1200 ? '#e8eef5' : '#f2b33d');
+    const [bg,fg] = dayColor(m); dock.style.setProperty('--dk',bg); dock.style.setProperty('--dki',fg);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
